@@ -1,0 +1,396 @@
+
+<h2 class="sr-only">Simulazione carry trade: Lombard €30.000 su Romania 5,25% 2032</h2>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
+.card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px 14px}
+.card .lbl{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+.card .val{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.card .sub{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.section{margin-bottom:1.5rem}
+.section-title{font-size:14px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:7px 10px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);font-weight:500;font-size:12px}
+td{padding:6px 10px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary)}
+tr:last-child td{border-bottom:none}
+.num{text-align:right}
+.pos{color:#1D9E75}
+.neg{color:#D85A30}
+.highlight{background:var(--color-background-info)}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:var(--border-radius-md)}
+.b-green{background:var(--color-background-success);color:var(--color-text-success)}
+.b-red{background:var(--color-background-danger);color:var(--color-text-danger)}
+.b-info{background:var(--color-background-info);color:var(--color-text-info)}
+.b-warn{background:var(--color-background-warning);color:var(--color-text-warning)}
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:1rem}
+.slider-row label{font-size:13px;color:var(--color-text-secondary);min-width:120px}
+.slider-row input{flex:1}
+.slider-row span{font-size:14px;font-weight:500;min-width:55px;text-align:right}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem}
+.scenario-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px 14px}
+.scenario-card .sc-title{font-size:12px;color:var(--color-text-secondary);margin-bottom:6px}
+.scenario-card .sc-val{font-size:18px;font-weight:500}
+.chart-wrap{position:relative;width:100%;height:220px;margin-bottom:1.5rem}
+</style>
+
+<div style="padding:1rem 0">
+
+<div class="grid4">
+  <div class="card">
+    <div class="lbl">YTM lordo (clean 94,50)</div>
+    <div class="val">6,25%</div>
+    <div class="sub">in EUR</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Costo Lombard</div>
+    <div class="val">2,35%</div>
+    <div class="sub">Euribor 3M 2,25% + 0,10%</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Carry lordo annuo</div>
+    <div class="val pos">+3,90%</div>
+    <div class="sub">YTM – Lombard rate</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Carry netto annuo</div>
+    <div class="val pos">+3,03%</div>
+    <div class="sub">dopo tassazione cedole 12,5%</div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Simulatore Euribor — sensibilità del carry</div>
+  <div class="slider-row">
+    <label>Euribor 3M (%)</label>
+    <input type="range" id="euribor" min="0" max="5" step="0.1" value="2.25">
+    <span id="euribor-out">2,25%</span>
+  </div>
+  <div class="grid4" id="carry-cards">
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Flussi di cassa annuali — scenario base (Euribor flat 2,25%)</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Data cedola</th>
+        <th>Periodo</th>
+        <th class="num">Cedola lorda</th>
+        <th class="num">Imposta 12,5%</th>
+        <th class="num">Cedola netta</th>
+        <th class="num">Int. Lombard</th>
+        <th class="num">Net cash flow</th>
+        <th class="num">Carry cumulato</th>
+      </tr>
+    </thead>
+    <tbody id="cf-table"></tbody>
+  </table>
+  <div style="margin-top:8px;font-size:11px;color:var(--color-text-secondary)">
+    * Prima cedola: pagamento "netto" perché il rateo maturato (€1.494) è già stato versato all'acquisto come accrued interest. Lombard maturato solo per 18 giorni.
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">P&L totale a scadenza (30/05/2032)</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Componente</th>
+        <th class="num">Lordo (€)</th>
+        <th class="num">Imposte (€)</th>
+        <th class="num">Netto (€)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Cedole (6 anni interi + 18 gg)</td>
+        <td class="num">9.531</td>
+        <td class="num neg">−1.191</td>
+        <td class="num pos">8.340</td>
+      </tr>
+      <tr>
+        <td>Minus accrued pagato all'acquisto</td>
+        <td class="num neg">−1.494</td>
+        <td class="num">—</td>
+        <td class="num neg">−1.494</td>
+      </tr>
+      <tr>
+        <td>Capital gain (clean 94,50 → 100)</td>
+        <td class="num">1.650</td>
+        <td class="num neg">−206</td>
+        <td class="num pos">1.444</td>
+      </tr>
+      <tr style="font-weight:500">
+        <td>Totale entrate bond</td>
+        <td class="num">9.687</td>
+        <td class="num neg">−1.397</td>
+        <td class="num pos">8.290</td>
+      </tr>
+      <tr>
+        <td>Interessi Lombard (6 anni, Euribor 2,25%)</td>
+        <td class="num neg">−4.230</td>
+        <td class="num">n.d.</td>
+        <td class="num neg">−4.230</td>
+      </tr>
+      <tr style="font-weight:500;border-top:0.5px solid var(--color-border-primary)">
+        <td>Utile netto totale operazione</td>
+        <td class="num"></td>
+        <td class="num"></td>
+        <td class="num pos" style="font-size:15px">+4.060</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <div class="section-title">Andamento carry cumulato</div>
+  <div class="chart-wrap">
+    <canvas id="cfChart" role="img" aria-label="Grafico carry cumulato netto dall'acquisto alla scadenza 2032">Carry netto cumulato da maggio 2026 a maggio 2032: inizia a zero, sale gradualmente fino a circa 4060 euro.</canvas>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Sensitivity analysis — impatto variazione tassi sul prezzo (Duration Mod. 4,89 anni)</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Variazione tassi</th>
+        <th>Nuovo YTM</th>
+        <th class="num">Nuovo prezzo clean</th>
+        <th class="num">MtM P&L su €30.000</th>
+        <th>Se detenuto a scadenza</th>
+        <th>Rischio margin call</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge b-green">−200 bps</span></td>
+        <td>4,25%</td>
+        <td class="num pos">104,28</td>
+        <td class="num pos">+€2.934</td>
+        <td>Nessun effetto</td>
+        <td><span class="badge b-green">Nullo</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-green">−100 bps</span></td>
+        <td>5,25%</td>
+        <td class="num pos">99,39</td>
+        <td class="num pos">+€1.467</td>
+        <td>Nessun effetto</td>
+        <td><span class="badge b-green">Nullo</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-green">−50 bps</span></td>
+        <td>5,75%</td>
+        <td class="num pos">96,95</td>
+        <td class="num pos">+€735</td>
+        <td>Nessun effetto</td>
+        <td><span class="badge b-green">Nullo</span></td>
+      </tr>
+      <tr class="highlight">
+        <td><strong>Scenario base</strong></td>
+        <td><strong>6,25%</strong></td>
+        <td class="num"><strong>94,50</strong></td>
+        <td class="num"><strong>—</strong></td>
+        <td>—</td>
+        <td><span class="badge b-info">Base</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-warn">+50 bps</span></td>
+        <td>6,75%</td>
+        <td class="num neg">92,05</td>
+        <td class="num neg">−€735</td>
+        <td>Nessun effetto</td>
+        <td><span class="badge b-warn">Monitorare</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-warn">+100 bps</span></td>
+        <td>7,25%</td>
+        <td class="num neg">89,61</td>
+        <td class="num neg">−€1.467</td>
+        <td>Nessun effetto</td>
+        <td><span class="badge b-warn">Monitorare</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-red">+200 bps</span></td>
+        <td>8,25%</td>
+        <td class="num neg">84,72</td>
+        <td class="num neg">−€2.934</td>
+        <td>Nessun effetto</td>
+        <td><span class="badge b-red">Rischio elevato</span></td>
+      </tr>
+      <tr>
+        <td><span class="badge b-red">+300 bps</span></td>
+        <td>9,25%</td>
+        <td class="num neg">80,16</td>
+        <td class="num neg">−€4.302</td>
+        <td>Nessun effetto</td>
+        <td><span class="badge b-red">Margin call</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div style="margin-top:8px;font-size:11px;color:var(--color-text-secondary)">
+    ΔP ≈ −DM × Δr × P. La perdita mark-to-market è rilevante solo se si vende prima della scadenza o se Fineco attiva una segnalazione sul Lombard per collateral insufficiente.
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Scenari Euribor — impatto sul carry netto totale a scadenza (6 anni)</div>
+  <div class="grid2">
+    <div class="scenario-card">
+      <div class="sc-title">Euribor scende a 1,50% (taglio BCE)</div>
+      <div class="sc-val pos">+€5.194 netto</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px">Costo Lombard: €2.880 totali. Carry annuo: +€865.</div>
+    </div>
+    <div class="scenario-card">
+      <div class="sc-title">Euribor flat 2,25% (scenario base)</div>
+      <div class="sc-val pos">+€4.060 netto</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px">Costo Lombard: €4.230 totali. Carry annuo: +€673.</div>
+    </div>
+    <div class="scenario-card">
+      <div class="sc-title">Euribor sale a 3,50%</div>
+      <div class="sc-val pos">+€2.186 netto</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px">Costo Lombard: €6.300 totali. Carry annuo: +€364.</div>
+    </div>
+    <div class="scenario-card">
+      <div class="sc-title">Euribor sale a 5,25% (break-even)</div>
+      <div class="sc-val" style="color:var(--color-text-secondary)">≈ €0 netto</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px">Spread carry azzerato. Costo = Cedola netta.</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const NOM = 30000;
+const COUPON_RATE = 0.0525;
+const GROSS_COUPON = NOM * COUPON_RATE;
+const TAX = 0.125;
+const NET_COUPON = GROSS_COUPON * (1 - TAX);
+const ACCRUED = NOM * COUPON_RATE * (347/365);
+const CLEAN_PRICE = 94.50;
+const DIRTY_PRICE = CLEAN_PRICE + (COUPON_RATE * 347/365 * 100);
+const LOMBARD = NOM;
+
+function fmt(n){return n.toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:0})}
+function fmtE(n){return (n>=0?'+':'')+fmt(n)}
+
+function calcCarry(euribor){
+  const lombRate = euribor/100 + 0.001;
+  const annualLomb = LOMBARD * lombRate;
+  const netAnnual = NET_COUPON - annualLomb;
+  return {lombRate, annualLomb, netAnnual};
+}
+
+function renderCarryCards(euribor){
+  const {lombRate, annualLomb, netAnnual} = calcCarry(euribor);
+  const carry = (COUPON_RATE - lombRate)*100;
+  const carryNet = (COUPON_RATE*(1-TAX) - lombRate)*100;
+  document.getElementById('carry-cards').innerHTML = `
+    <div class="card"><div class="lbl">Costo Lombard</div><div class="val">${(lombRate*100).toFixed(2)}%</div><div class="sub">${euribor.toFixed(2)}% + 0,10%</div></div>
+    <div class="card"><div class="lbl">Int. Lombard annuo</div><div class="val neg">−€${fmt(annualLomb)}</div><div class="sub">su €30.000</div></div>
+    <div class="card"><div class="lbl">Carry netto/anno</div><div class="val ${netAnnual>=0?'pos':'neg'}">${netAnnual>=0?'+':'-'}€${fmt(Math.abs(netAnnual))}</div><div class="sub">${carryNet.toFixed(2)}% su nominale</div></div>
+    <div class="card"><div class="lbl">Carry netto 6 anni</div><div class="val ${netAnnual*6>=0?'pos':'neg'}">${netAnnual*6>=0?'+':'-'}€${fmt(Math.abs(netAnnual*6+1444))}</div><div class="sub">incl. cap.gain netto €1.444</div></div>
+  `;
+}
+
+function renderCFTable(euribor){
+  const lombRate = euribor/100 + 0.001;
+  const annualLomb = LOMBARD * lombRate;
+  const rows = [
+    {date:'30/05/2026',period:'18 giorni',gross:GROSS_COUPON - ACCRUED,tax:-(GROSS_COUPON-ACCRUED)*TAX,net:(GROSS_COUPON-ACCRUED)*(1-TAX),lomb:-(LOMBARD*lombRate*18/365),special:true},
+    {date:'30/05/2027',period:'Anno 1',gross:GROSS_COUPON,tax:-GROSS_COUPON*TAX,net:NET_COUPON,lomb:-annualLomb},
+    {date:'30/05/2028',period:'Anno 2',gross:GROSS_COUPON,tax:-GROSS_COUPON*TAX,net:NET_COUPON,lomb:-annualLomb},
+    {date:'30/05/2029',period:'Anno 3',gross:GROSS_COUPON,tax:-GROSS_COUPON*TAX,net:NET_COUPON,lomb:-annualLomb},
+    {date:'30/05/2030',period:'Anno 4',gross:GROSS_COUPON,tax:-GROSS_COUPON*TAX,net:NET_COUPON,lomb:-annualLomb},
+    {date:'30/05/2031',period:'Anno 5',gross:GROSS_COUPON,tax:-GROSS_COUPON*TAX,net:NET_COUPON,lomb:-annualLomb},
+    {date:'30/05/2032',period:'Anno 6 + rimborso',gross:GROSS_COUPON,tax:-GROSS_COUPON*TAX,net:NET_COUPON,lomb:-annualLomb,capgain:1444},
+  ];
+  let cumul = 0;
+  let html = '';
+  rows.forEach(r=>{
+    const ncf = r.net + r.lomb + (r.capgain||0);
+    cumul += ncf;
+    const isLast = !!r.capgain;
+    html += `<tr${isLast?' style="font-weight:500"':''}>
+      <td>${r.date}</td>
+      <td>${r.period}${r.special?' *':''}</td>
+      <td class="num">${fmt(r.gross)}</td>
+      <td class="num neg">${fmt(r.tax)}</td>
+      <td class="num pos">${fmt(r.net)}</td>
+      <td class="num neg">${fmt(r.lomb)}</td>
+      <td class="num ${ncf>=0?'pos':'neg'}">${fmtE(Math.round(ncf))}</td>
+      <td class="num ${cumul>=0?'pos':'neg'}">${fmtE(Math.round(cumul))}</td>
+    </tr>`;
+  });
+  document.getElementById('cf-table').innerHTML = html;
+}
+
+const euriborSlider = document.getElementById('euribor');
+const euriborOut = document.getElementById('euribor-out');
+euriborSlider.addEventListener('input', ()=>{
+  const v = parseFloat(euriborSlider.value);
+  euriborOut.textContent = v.toFixed(2)+'%';
+  renderCarryCards(v);
+});
+renderCarryCards(2.25);
+renderCFTable(2.25);
+
+const lombRate0 = 0.0225 + 0.001;
+const annualLomb0 = NOM * lombRate0;
+const cumData = [];
+let c = 0;
+const labels = ['Acquisto\n13/05/26'];
+c += (GROSS_COUPON-ACCRUED)*(1-TAX) - NOM*lombRate0*18/365;
+cumData.push(Math.round(c));
+labels.push('30/05/26');
+for(let y=2027;y<=2031;y++){
+  c += NET_COUPON - annualLomb0;
+  cumData.push(Math.round(c));
+  labels.push('30/05/'+y);
+}
+c += NET_COUPON - annualLomb0 + 1444;
+cumData.push(Math.round(c));
+labels.push('30/05/32*');
+
+new Chart(document.getElementById('cfChart'),{
+  type:'line',
+  data:{
+    labels:labels,
+    datasets:[{
+      label:'Carry netto cumulato (€)',
+      data:[0,...cumData],
+      borderColor:'#1D9E75',
+      backgroundColor:'rgba(29,158,117,0.07)',
+      fill:true,
+      tension:0.3,
+      pointRadius:5,
+      pointBackgroundColor:'#1D9E75',
+      borderWidth:2
+    }]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>'Carry cumulato: €'+ctx.parsed.y.toLocaleString('it-IT')}}
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:11}}},
+      y:{
+        grid:{color:'rgba(128,128,128,0.1)'},
+        ticks:{
+          font:{size:11},
+          callback:v=>'€'+v.toLocaleString('it-IT')
+        }
+      }
+    }
+  }
+});
+</script>
